@@ -1,77 +1,117 @@
-use itertools::Itertools;
-use nom::{
-    IResult, Parser,
-    character::complete::{self, line_ending, space0},
-    multi::separated_list1,
-    sequence::separated_pair,
-};
+enum Direction {
+    Left,
+    Right,
+}
+
+struct TurnItem {
+    direction: Direction,
+    value: i32,
+}
 
 pub fn part1(input: &str) -> i32 {
-    find_total_distances(input)
+    find_total_zero_placements(input)
 }
 
 pub fn part2(input: &str) -> i32 {
-    find_similarity_score(input)
+    find_total_zero_placements_clicks(input)
 }
 
-fn find_total_distances(input: &str) -> i32 {
-    if let Ok((_, items)) = parse_table(input) {
-        let length = items.len();
-        let mut left: Vec<u32> = Vec::with_capacity(length);
-        let mut right: Vec<u32> = Vec::with_capacity(length);
+fn find_total_zero_placements(input: &str) -> i32 {
+    let items = parse_turns(input);
+    let mut zero_hits: i32 = 0;
+    let mut current_pos: i32 = 50;
 
-        for (l, r) in items.into_iter() {
-            left.push(l);
-            right.push(r);
+    for turn in items.into_iter() {
+        let pos = match turn.direction {
+            Direction::Left => current_pos - turn.value,
+            Direction::Right => current_pos + turn.value,
+        };
+
+        if pos > 99 {
+            // Could be several times over 100
+            let moves = pos % 100;
+            current_pos = moves;
+        } else if pos < 0 {
+            let moves = pos.abs() % 100;
+            current_pos = 100 - moves;
+        } else {
+            current_pos = pos;
         }
 
-        left.sort();
-        right.sort();
-
-        let total: i32 = std::iter::zip(left, right)
-            .map(|(l, r)| (l as i32 - r as i32).abs())
-            .sum();
-
-        return total;
-    }
-    0
-}
-
-fn find_similarity_score(input: &str) -> i32 {
-    if let Ok((_, items)) = parse_table(input) {
-        let length = items.len();
-        let mut left: Vec<u32> = Vec::with_capacity(length);
-        let mut right: Vec<u32> = Vec::with_capacity(length);
-
-        for (l, r) in items.into_iter() {
-            left.push(l);
-            right.push(r);
+        if current_pos == 100 {
+            current_pos = 0;
         }
 
-        let counts = right.iter().counts();
-
-        let total: i32 = left
-            .iter()
-            .map(|x| {
-                if let Some(count) = counts.get(x) {
-                    return *count as i32 * *x as i32;
-                }
-                0
-            })
-            .sum();
-
-        return total;
+        if current_pos == 0 {
+            zero_hits += 1;
+        }
     }
 
-    0
+    return zero_hits;
 }
 
-fn parse_table(lines: &str) -> IResult<&str, Vec<(u32, u32)>> {
-    separated_list1(line_ending, pair_parser).parse(lines)
+fn find_total_zero_placements_clicks(input: &str) -> i32 {
+    let items = parse_turns(input);
+    let mut zero_hits: i32 = 0;
+    let mut current_pos: i32 = 50;
+
+    for turn in items.into_iter() {
+        let pos = match turn.direction {
+            Direction::Left => current_pos - turn.value,
+            Direction::Right => current_pos + turn.value,
+        };
+
+        if pos > 99 {
+            let extra = pos / 100;
+            if extra > 0 {
+                zero_hits += extra;
+            }
+
+            current_pos = pos % 100;
+        } else if pos <= 0 {
+            zero_hits += 1;
+
+            if current_pos == 0 || current_pos == 100 {
+                // No need to count if starting at zero
+                zero_hits -= 1;
+            }
+
+            let moves = pos.abs() % 100;
+            current_pos = 100 - moves;
+
+            let extra = pos.abs() / 100;
+            if extra > 0 {
+                zero_hits += extra;
+            }
+        } else {
+            current_pos = pos;
+        }
+
+        if current_pos == 100 {
+            current_pos = 0;
+        }
+    }
+
+    return zero_hits;
 }
 
-fn pair_parser(line: &str) -> IResult<&str, (u32, u32)> {
-    separated_pair(complete::u32, space0, complete::u32).parse(line)
+fn parse_turns(lines: &str) -> Vec<TurnItem> {
+    lines.lines().map(|line| turn_parser(line)).collect()
+}
+
+fn turn_parser(line: &str) -> TurnItem {
+    let ch = &line[0..1];
+    let value_str = &line[1..];
+
+    let direction = match ch {
+        "L" => Direction::Left,
+        "R" => Direction::Right,
+        _ => panic!("Invalid direction"),
+    };
+
+    let value = value_str.parse::<i32>().unwrap();
+
+    TurnItem { direction, value }
 }
 
 #[cfg(test)]
@@ -83,14 +123,14 @@ mod tests {
     #[test]
     fn test_part1() {
         let input = get_puzzle_input("01-sample");
-        let total = find_total_distances(input.as_str());
-        assert_eq!(total, 11);
+        let total = find_total_zero_placements(input.as_str());
+        assert_eq!(total, 3);
     }
 
     #[test]
     fn test_part2() {
         let input = get_puzzle_input("01-sample");
-        let total = find_similarity_score(input.as_str());
-        assert_eq!(total, 31);
+        let total = find_total_zero_placements_clicks(input.as_str());
+        assert_eq!(total, 6);
     }
 }
