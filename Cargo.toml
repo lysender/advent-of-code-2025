@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+
+members = ["day00", "day01","grid","input"]
+
+[workspace.dependencies]
+divan = "0.1.21"
+glam = "0.30.9"
+itertools = "0.14.0"
+nom = "8.0.0"
+nom-supreme = "0.8.0"
+rayon = "1.11.0"
+tracing = "0.1.43"
+tracing-subscriber = "0.3.22"
