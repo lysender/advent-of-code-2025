@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 
-members = ["day00", "day01","grid","input"]
+members = ["day00", "day01", "day02","grid","input"]
 
 [workspace.dependencies]
 divan = "0.1.21"
